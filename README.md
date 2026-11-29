@@ -62,13 +62,29 @@ A aplicação permite cadastrar clientes e produtos, criar pedidos com vários i
 
 ## Exemplos de requisição
 
-Cliente: { name: Ana Souza, email: ana@example.com }
+Cliente:
 
-Produto: { name: Teclado mecânico, price: 249.90, stock: 15 }
+~~~json
+{"name":"Ana Souza","email":"ana@example.com"}
+~~~
 
-Pedido: { customerId: 1, items: [{ productId: 1, quantity: 2 }] }
+Produto:
 
-Status: { status: CONFIRMED }
+~~~json
+{"name":"Teclado mecânico","price":249.90,"stock":15}
+~~~
+
+Pedido:
+
+~~~json
+{"customerId":1,"items":[{"productId":1,"quantity":2}]}
+~~~
+
+Atualização de status:
+
+~~~json
+{"status":"CONFIRMED"}
+~~~
 
 ## Executar com Docker
 
