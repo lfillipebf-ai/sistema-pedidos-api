@@ -4,7 +4,7 @@ API REST para gerenciamento de clientes, catálogo, estoque e pedidos, desenvolv
 
 ## Visão geral
 
-A aplicação permite cadastrar clientes e produtos, criar pedidos com vários itens, calcular os valores usando os preços persistidos no banco e acompanhar o ciclo de vida de cada pedido. A reserva de estoque é transacional e utiliza bloqueio pessimista dos produtos para reduzir o risco de venda concorrente do mesmo saldo.
+A aplicação permite cadastrar clientes e produtos, criar pedidos com vários itens, calcular os valores usando os preços persistidos no banco e acompanhar o ciclo de vida de cada pedido. A reserva de estoque é transacional e utiliza bloqueios pessimistas nos produtos; alterações de status também bloqueiam o pedido para impedir devolução duplicada de estoque em cancelamentos concorrentes.
 
 ## Tecnologias
 
@@ -15,6 +15,7 @@ A aplicação permite cadastrar clientes e produtos, criar pedidos com vários i
 - PostgreSQL 16
 - Maven
 - Docker e Docker Compose
+- JUnit 5, MockMvc e H2 para testes de integração
 - GitHub Actions
 
 ## Funcionalidades
@@ -23,12 +24,13 @@ A aplicação permite cadastrar clientes e produtos, criar pedidos com vários i
 - Cadastro, consulta e atualização de produtos.
 - Validação de campos e quantidades.
 - Criação de pedidos com múltiplos itens.
-- Cálculo do total no servidor com `BigDecimal`.
+- Cálculo do total no servidor com BigDecimal.
 - Reserva de estoque dentro de transação.
 - Consulta de pedidos por ID, lista e cliente.
-- Fluxo de status: `PENDING → CONFIRMED → SHIPPED → DELIVERED`.
+- Fluxo de status: PENDING → CONFIRMED → SHIPPED → DELIVERED.
 - Cancelamento permitido antes do envio, com devolução do estoque.
-- Respostas de erro HTTP padronizadas.
+- DTOs para separar contratos HTTP das entidades JPA.
+- Tratamento padronizado de erros de validação, dados inválidos e conflitos de integridade.
 
 ## Regras de negócio
 
@@ -36,100 +38,94 @@ A aplicação permite cadastrar clientes e produtos, criar pedidos com vários i
 2. Quantidades devem ser positivas; o cliente não informa preço nem total.
 3. O preço unitário é copiado do cadastro do produto no momento da compra.
 4. Se qualquer item não tiver estoque, a transação inteira é revertida.
-5. Pedidos entregues ou cancelados não podem mudar de status.
-6. Cancelar um pedido pendente ou confirmado devolve as quantidades reservadas ao estoque.
+5. Transições permitidas: PENDING → CONFIRMED/CANCELLED, CONFIRMED → SHIPPED/CANCELLED e SHIPPED → DELIVERED.
+6. Pedidos entregues ou cancelados são estados finais.
+7. Cancelar um pedido pendente ou confirmado devolve as quantidades reservadas ao estoque.
+8. Bloqueios de linha no banco serializam operações concorrentes sobre estoque e status do pedido.
 
 ## Endpoints
 
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/api/customers` | Lista clientes |
-| GET | `/api/customers/{id}` | Consulta cliente |
-| POST | `/api/customers` | Cadastra cliente |
-| GET | `/api/products` | Lista produtos |
-| GET | `/api/products/{id}` | Consulta produto |
-| POST | `/api/products` | Cadastra produto |
-| PUT | `/api/products/{id}` | Atualiza produto |
-| GET | `/api/orders` | Lista pedidos |
-| GET | `/api/orders/{id}` | Consulta pedido |
-| GET | `/api/orders/customer/{customerId}` | Lista pedidos do cliente |
-| POST | `/api/orders` | Cria pedido |
-| PATCH | `/api/orders/{id}/status` | Atualiza status |
+| GET | /api/customers | Lista clientes |
+| GET | /api/customers/{id} | Consulta cliente |
+| POST | /api/customers | Cadastra cliente |
+| GET | /api/products | Lista produtos |
+| GET | /api/products/{id} | Consulta produto |
+| POST | /api/products | Cadastra produto |
+| PUT | /api/products/{id} | Atualiza produto |
+| GET | /api/orders | Lista pedidos |
+| GET | /api/orders/{id} | Consulta pedido |
+| GET | /api/orders/customer/{customerId} | Lista pedidos do cliente |
+| POST | /api/orders | Cria pedido |
+| PATCH | /api/orders/{id}/status | Atualiza status |
 
-### Exemplos
+## Exemplos de requisição
 
-Criar cliente:
-```json
-{"name":"Ana Souza","email":"ana@example.com"}
-```
+Cliente: { name: Ana Souza, email: ana@example.com }
 
-Criar produto:
-```json
-{"name":"Teclado mecânico","price":249.90,"stock":15}
-```
+Produto: { name: Teclado mecânico, price: 249.90, stock: 15 }
 
-Criar pedido:
-```json
-{"customerId":1,"items":[{"productId":1,"quantity":2}]}
-```
+Pedido: { customerId: 1, items: [{ productId: 1, quantity: 2 }] }
 
-Atualizar status:
-```json
-{"status":"CONFIRMED"}
-```
+Status: { status: CONFIRMED }
 
 ## Executar com Docker
 
 Requer Docker Desktop com Compose.
 
-```bash
+~~~bash
 docker compose up --build
-```
+~~~
 
-A API ficará disponível em `http://localhost:8080`. Para encerrar:
+A API ficará disponível em http://localhost:8080. O PostgreSQL fica acessível localmente em localhost:5432. As portas são vinculadas ao loopback da máquina.
 
-```bash
-docker compose down
-```
+O Compose usa valores padrão apenas para desenvolvimento local. Para definir outra senha no PowerShell:
 
-Os dados do PostgreSQL ficam no volume nomeado `pedidos_data`. Para apagar também os dados persistidos, use `docker compose down -v`.
+~~~powershell
+$env:DB_PASSWORD = 'sua-senha-local'
+docker compose up --build
+~~~
+
+Para encerrar, execute docker compose down. Os dados ficam no volume pedidos_data. Para apagar também os dados persistidos, use docker compose down -v.
 
 ## Executar localmente
 
 Requer Java 17, Maven e PostgreSQL.
 
-```bash
+~~~bash
 cd backend
 mvn spring-boot:run
-```
+~~~
 
-Por padrão, a aplicação conecta em `jdbc:postgresql://localhost:5432/pedidos`, usuário `postgres`, senha `postgres`. Esses valores são convenientes para desenvolvimento local; altere as variáveis `DB_URL`, `DB_USERNAME` e `DB_PASSWORD` em outros ambientes.
+Por padrão, a aplicação conecta em jdbc:postgresql://localhost:5432/pedidos, usuário postgres, senha postgres. Esses valores são convenientes para desenvolvimento local; altere DB_URL, DB_USERNAME e DB_PASSWORD em outros ambientes.
 
-## Verificação
+## Testes e integração contínua
 
-```bash
+~~~bash
 cd backend
 mvn clean verify
-```
+~~~
 
-O GitHub Actions executa a verificação com Java 17 em pushes e pull requests.
+Os testes de integração usam H2 em memória e MockMvc para validar criação de pedido, cálculo do total, reserva de estoque, cancelamento, devolução do estoque, bloqueio de cancelamento repetido e rejeição de requisições inválidas.
 
-## Estrutura
+O GitHub Actions executa mvn clean verify com Java 17 em pushes e pull requests. A última execução na branch principal concluiu com 3 testes aprovados, 0 falhas e 0 erros.
 
-```text
-backend/
-  src/main/java/br/com/luisfillipe/pedidos/
-    controller/   # Endpoints REST e contratos de entrada/saída
-    model/        # Entidades e status
-    repository/   # Persistência JPA
-  src/main/resources/
-  pom.xml
-docker-compose.yml
-```
+## Arquitetura
+
+~~~text
+backend/src/main/java/br/com/luisfillipe/pedidos/
+  controller/   Endpoints REST
+  dto/          Contratos de entrada e saída
+  exception/    Erros e tratamento global
+  model/        Entidades JPA e status
+  repository/   Consultas e persistência
+  service/      Regras de negócio e transações
+~~~
 
 ## Escopo e limitações
 
-Projeto educacional de portfólio, não destinado a produção sem evolução adicional. Ainda não inclui autenticação/autorização, pagamento real, observabilidade avançada, paginação ou migrações versionadas do banco.
+Projeto educacional de portfólio, não destinado a produção sem evolução adicional. Ainda não inclui autenticação/autorização, pagamento real, observabilidade avançada, paginação ou migrações versionadas do banco. As credenciais padrão do Compose são apenas para desenvolvimento local.
 
 **Autor:** Luis Fillipe Backer Faria  
 **GitHub:** [lfillipebf-ai](https://github.com/lfillipebf-ai)
