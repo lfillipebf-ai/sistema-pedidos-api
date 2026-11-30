@@ -15,7 +15,7 @@ A aplicação permite cadastrar clientes e produtos, criar pedidos com vários i
 - PostgreSQL 16
 - Maven
 - Docker e Docker Compose
-- JUnit 5, MockMvc e H2 para testes de integração
+- JUnit 5, MockMvc, H2 e PostgreSQL 16 para testes de integração
 - GitHub Actions
 
 ## Funcionalidades
@@ -123,9 +123,9 @@ cd backend
 mvn clean verify
 ~~~
 
-Os testes de integração usam H2 em memória e MockMvc para validar criação de pedido, cálculo do total, reserva de estoque, cancelamento, devolução do estoque, bloqueio de cancelamento repetido e rejeição de requisições inválidas.
+Os testes de integração usam H2 em memória e MockMvc para validar criação de pedidos, cálculo de valores, reserva e devolução de estoque, rollback quando falta estoque, transições de status e rejeição de preços com mais de duas casas decimais.
 
-O GitHub Actions executa mvn clean verify com Java 17 em pushes e pull requests. A última execução na branch principal concluiu com 3 testes aprovados, 0 falhas e 0 erros.
+O GitHub Actions executa a suíte com Java 17 em dois ambientes: H2 em memória e PostgreSQL 16. Assim, a CI também verifica o comportamento das consultas com bloqueio pessimista no banco utilizado pelo projeto.
 
 ## Arquitetura
 
