@@ -284,6 +284,25 @@ class OrderApiIntegrationTest {
             .andExpect(status().isBadRequest());
     }
 
+
+    @Test
+    void consolidatesRepeatedProductLinesIntoOneOrderItem() throws Exception {
+        long customerId = createCustomer();
+        long productId = createProduct(10);
+
+        mvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"customerId\":" + customerId
+                        + ",\"items\":[{\"productId\":" + productId
+                        + ",\"quantity\":2},{\"productId\":" + productId
+                        + ",\"quantity\":3}]}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.items.length()").value(1))
+            .andExpect(jsonPath("$.items[0].quantity").value(5))
+            .andExpect(jsonPath("$.total").value(499.5));
+
+        assertEquals(5, products.findById(productId).orElseThrow().getStock());
+    }
+
     private long createCustomer() throws Exception {
         String response = mvc.perform(post("/api/customers").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Cliente de Teste\",\"email\":\"teste@example.com\"}"))
