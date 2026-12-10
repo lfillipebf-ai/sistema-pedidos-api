@@ -18,6 +18,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -104,8 +106,8 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public List<OrderResponse> list() {
-        return orders.findAllWithDetails().stream().map(this::toResponse).toList();
+    public Page<OrderResponse> list(Pageable pageable) {
+        return orders.findAll(pageable).map(this::toResponse);
     }
 
     @Transactional(readOnly = true)
@@ -115,13 +117,11 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public List<OrderResponse> byCustomer(Long customerId) {
+    public Page<OrderResponse> byCustomer(Long customerId, Pageable pageable) {
         if (!customers.existsById(customerId)) {
             throw new ResourceNotFoundException("Cliente não encontrado: " + customerId);
         }
-        return orders.findAllWithDetailsByCustomerId(customerId).stream()
-                .map(this::toResponse)
-                .toList();
+        return orders.findAllByCustomerId(customerId, pageable).map(this::toResponse);
     }
 
     @Transactional
