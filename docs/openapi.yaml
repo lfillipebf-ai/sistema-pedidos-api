@@ -45,7 +45,7 @@ paths:
   /api/customers:
     get:
       tags: [Clientes]
-      summary: Lista clientes paginados (ADMIN)
+      summary: Lista clientes paginados (ADMIN/OPERATOR)
       parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/Size'}, {$ref: '#/components/parameters/Sort'}]
       responses:
         '200': {description: Página de clientes, content: {application/json: {schema: {$ref: '#/components/schemas/CustomerPage'}}}}
@@ -68,7 +68,7 @@ paths:
     parameters: [{$ref: '#/components/parameters/Id'}]
     get:
       tags: [Clientes]
-      summary: Consulta cliente (ADMIN)
+      summary: Consulta cliente (ADMIN/OPERATOR)
       responses:
         '200': {description: Cliente, content: {application/json: {schema: {$ref: '#/components/schemas/Customer'}}}}
         '404': {$ref: '#/components/responses/NotFound'}
