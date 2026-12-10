@@ -2,6 +2,8 @@ package br.com.luisfillipe.pedidos;
 
 import br.com.luisfillipe.pedidos.model.*;
 import br.com.luisfillipe.pedidos.repository.*;
+import br.com.luisfillipe.pedidos.service.PaymentService;
+import br.com.luisfillipe.pedidos.dto.PaymentRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,9 +25,12 @@ class OrderApiIntegrationTest {
     @Autowired OrderRepository orders;
     @Autowired ProductRepository products;
     @Autowired CustomerRepository customers;
+    @Autowired PaymentRepository payments;
+    @Autowired PaymentService paymentService;
 
     @BeforeEach
     void cleanDatabase() {
+        payments.deleteAll();
         orders.deleteAll();
         products.deleteAll();
         customers.deleteAll();
@@ -160,7 +165,7 @@ class OrderApiIntegrationTest {
 
         mvc.perform(get("/api/customers"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$[0].email").value("maria@example.com"));
+            .andExpect(jsonPath("$.content[0].email").value("maria@example.com"));
 
         mvc.perform(get("/api/customers/999999"))
             .andExpect(status().isNotFound())
@@ -190,7 +195,7 @@ class OrderApiIntegrationTest {
 
         mvc.perform(get("/api/products"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$[0].name").value("Mouse sem fio"));
+            .andExpect(jsonPath("$.content[0].name").value("Mouse sem fio"));
 
         mvc.perform(put("/api/products/999999").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Inexistente\",\"price\":10.00,\"stock\":1}"))
@@ -222,7 +227,7 @@ class OrderApiIntegrationTest {
 
         mvc.perform(get("/api/orders"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$[0].id").value(orderId));
+            .andExpect(jsonPath("$.content[0].id").value(orderId));
 
         mvc.perform(get("/api/orders/customer/" + customerId))
             .andExpect(status().isOk())
@@ -301,6 +306,37 @@ class OrderApiIntegrationTest {
             .andExpect(jsonPath("$.total").value(499.5));
 
         assertEquals(5, products.findById(productId).orElseThrow().getStock());
+    }
+
+
+    @Test
+    void paymentIsIdempotentAndApprovalConfirmsOrder() throws Exception {
+        long customerId = createCustomer();
+        long productId = createProduct(5);
+        long orderId = createOrder(customerId, productId, 2);
+
+        var request = new PaymentRequest(PaymentMethod.PIX);
+        var first = paymentService.create(orderId, "checkout-order-" + orderId, request);
+        var repeated = paymentService.create(orderId, "checkout-order-" + orderId, request);
+        assertEquals(first.id(), repeated.id());
+        assertEquals(PaymentStatus.PENDING, first.status());
+        assertEquals(new java.math.BigDecimal("199.80"), first.amount());
+
+        var approved = paymentService.sandboxDecision(first.id(), true);
+        assertEquals(PaymentStatus.APPROVED, approved.status());
+        assertEquals(OrderStatus.CONFIRMED, orders.findById(orderId).orElseThrow().getStatus());
+    }
+
+    @Test
+    void paginatedListingsExposeMetadataAndRespectPageSize() throws Exception {
+        createProduct(1);
+        createProduct(2);
+        mvc.perform(get("/api/products?page=0&size=1"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content.length()").value(1))
+            .andExpect(jsonPath("$.totalElements").value(2))
+            .andExpect(jsonPath("$.totalPages").value(2))
+            .andExpect(jsonPath("$.number").value(0));
     }
 
     private long createCustomer() throws Exception {
