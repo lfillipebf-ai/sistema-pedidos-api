@@ -68,3 +68,13 @@ jobs:
           SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
           FLYWAY_ENABLED: "true"
           DDL_AUTO: validate
+
+  docker-build:
+    name: Docker image and Compose validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
+      - name: Build API image
+        run: docker build --tag sistema-pedidos-api:ci ./backend
