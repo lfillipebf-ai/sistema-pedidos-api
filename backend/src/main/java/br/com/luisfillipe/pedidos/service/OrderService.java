@@ -14,10 +14,14 @@ import br.com.luisfillipe.pedidos.model.Product;
 import br.com.luisfillipe.pedidos.repository.CustomerRepository;
 import br.com.luisfillipe.pedidos.repository.OrderRepository;
 import br.com.luisfillipe.pedidos.repository.ProductRepository;
+import br.com.luisfillipe.pedidos.repository.PaymentRepository;
+import br.com.luisfillipe.pedidos.model.PaymentStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -31,15 +35,18 @@ public class OrderService {
     private final OrderRepository orders;
     private final CustomerRepository customers;
     private final ProductRepository products;
+    private final PaymentRepository payments;
 
     public OrderService(
             OrderRepository orders,
             CustomerRepository customers,
-            ProductRepository products
+            ProductRepository products,
+            PaymentRepository payments
     ) {
         this.orders = orders;
         this.customers = customers;
         this.products = products;
+        this.payments = payments;
     }
 
     @Transactional
@@ -104,8 +111,8 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public List<OrderResponse> list() {
-        return orders.findAllWithDetails().stream().map(this::toResponse).toList();
+    public Page<OrderResponse> list(Pageable pageable) {
+        return orders.findAll(pageable).map(this::toResponse);
     }
 
     @Transactional(readOnly = true)
@@ -115,13 +122,11 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public List<OrderResponse> byCustomer(Long customerId) {
+    public Page<OrderResponse> byCustomer(Long customerId, Pageable pageable) {
         if (!customers.existsById(customerId)) {
             throw new ResourceNotFoundException("Cliente não encontrado: " + customerId);
         }
-        return orders.findAllWithDetailsByCustomerId(customerId).stream()
-                .map(this::toResponse)
-                .toList();
+        return orders.findAllByCustomerId(customerId, pageable).map(this::toResponse);
     }
 
     @Transactional
@@ -146,6 +151,10 @@ public class OrderService {
         }
 
         if (nextStatus == OrderStatus.CANCELLED) {
+            payments.findFirstByOrderIdOrderByCreatedAtDesc(order.getId()).ifPresent(payment -> {
+                if (payment.getStatus() == PaymentStatus.APPROVED) payment.setStatus(PaymentStatus.REFUNDED);
+                else if (payment.getStatus() == PaymentStatus.PENDING) payment.setStatus(PaymentStatus.REJECTED);
+            });
             List<OrderItem> items = order.getItems().stream()
                     .sorted(Comparator.comparing(item -> item.getProduct().getId()))
                     .toList();

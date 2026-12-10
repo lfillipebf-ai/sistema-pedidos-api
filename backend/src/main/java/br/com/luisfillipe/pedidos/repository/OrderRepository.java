@@ -10,8 +10,11 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface OrderRepository extends JpaRepository<OrderEntity, Long> {
+    Page<OrderEntity> findAllByCustomerId(Long customerId, Pageable pageable);
     @EntityGraph(attributePaths = {"customer", "items", "items.product"})
     @Query("select distinct o from OrderEntity o")
     List<OrderEntity> findAllWithDetails();
