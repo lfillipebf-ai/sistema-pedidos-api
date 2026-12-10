@@ -141,6 +141,149 @@ class OrderApiIntegrationTest {
             .andExpect(status().isBadRequest());
     }
 
+
+    @Test
+    void customerEndpointsNormalizeInputAndReturnNotFoundForUnknownIds() throws Exception {
+        String response = mvc.perform(post("/api/customers").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"  Maria Souza  \",\"email\":\" MARIA@EXAMPLE.COM \"}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.name").value("Maria Souza"))
+            .andExpect(jsonPath("$.email").value("maria@example.com"))
+            .andReturn().getResponse().getContentAsString();
+
+        long id = com.fasterxml.jackson.databind.json.JsonMapper.builder()
+                .build().readTree(response).get("id").asLong();
+
+        mvc.perform(get("/api/customers/" + id))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(id));
+
+        mvc.perform(get("/api/customers"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].email").value("maria@example.com"));
+
+        mvc.perform(get("/api/customers/999999"))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
+    void productEndpointsCreateReadAndReplaceProductData() throws Exception {
+        String response = mvc.perform(post("/api/products").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Mouse\",\"price\":59.90,\"stock\":12}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.price").value(59.90))
+            .andReturn().getResponse().getContentAsString();
+
+        long id = com.fasterxml.jackson.databind.json.JsonMapper.builder()
+                .build().readTree(response).get("id").asLong();
+
+        mvc.perform(put("/api/products/" + id).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Mouse sem fio\",\"price\":79.90,\"stock\":8}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.name").value("Mouse sem fio"))
+            .andExpect(jsonPath("$.stock").value(8));
+
+        mvc.perform(get("/api/products/" + id))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.price").value(79.90));
+
+        mvc.perform(get("/api/products"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].name").value("Mouse sem fio"));
+
+        mvc.perform(put("/api/products/999999").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Inexistente\",\"price\":10.00,\"stock\":1}"))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void orderEndpointsReturnOrdersByIdAndCustomer() throws Exception {
+        long customerId = createCustomer();
+        long firstProductId = createProduct(10);
+        long secondProductId = createProduct(5);
+
+        String response = mvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"customerId\":" + customerId
+                        + ",\"items\":[{\"productId\":" + firstProductId
+                        + ",\"quantity\":2},{\"productId\":" + secondProductId
+                        + ",\"quantity\":1}]}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.items.length()").value(2))
+            .andExpect(jsonPath("$.total").value(299.70))
+            .andReturn().getResponse().getContentAsString();
+
+        long orderId = com.fasterxml.jackson.databind.json.JsonMapper.builder()
+                .build().readTree(response).get("id").asLong();
+
+        mvc.perform(get("/api/orders/" + orderId))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(orderId));
+
+        mvc.perform(get("/api/orders"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].id").value(orderId));
+
+        mvc.perform(get("/api/orders/customer/" + customerId))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].id").value(orderId));
+
+        mvc.perform(get("/api/orders/customer/999999"))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void rejectsUnknownReferencesAndMalformedStatusWithoutChangingStock() throws Exception {
+        long customerId = createCustomer();
+        long productId = createProduct(4);
+
+        mvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"customerId\":999999,\"items\":[{\"productId\":"
+                        + productId + ",\"quantity\":1}]}"))
+            .andExpect(status().isNotFound());
+
+        mvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"customerId\":" + customerId
+                        + ",\"items\":[{\"productId\":999999,\"quantity\":1}]}"))
+            .andExpect(status().isNotFound());
+
+        mvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"customerId\":" + customerId
+                        + ",\"items\":[{\"productId\":" + productId + ",\"quantity\":5}]}"))
+            .andExpect(status().isConflict());
+
+        mvc.perform(patch("/api/orders/999999/status").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"CONFIRMED\"}"))
+            .andExpect(status().isNotFound());
+
+        mvc.perform(patch("/api/orders/1/status").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"UNKNOWN\"}"))
+            .andExpect(status().isBadRequest());
+
+        assertEquals(4, products.findById(productId).orElseThrow().getStock());
+        assertEquals(0, orders.count());
+    }
+
+    @Test
+    void rejectsInvalidCustomerAndProductPayloads() throws Exception {
+        mvc.perform(post("/api/customers").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"   \",\"email\":\"not-an-email\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.validationErrors").exists());
+
+        mvc.perform(post("/api/products").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Produto\",\"price\":0,\"stock\":1}"))
+            .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/api/products").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Produto\",\"price\":10.00,\"stock\":-1}"))
+            .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/api/products").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Produto\",\"price\":10.001,\"stock\":1}"))
+            .andExpect(status().isBadRequest());
+    }
+
     private long createCustomer() throws Exception {
         String response = mvc.perform(post("/api/customers").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Cliente de Teste\",\"email\":\"teste@example.com\"}"))
