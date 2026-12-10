@@ -8,7 +8,7 @@ import br.com.luisfillipe.pedidos.dto.*;import br.com.luisfillipe.pedidos.except
   var existing=payments.findByIdempotencyKey(key);if(existing.isPresent()){Payment p=existing.get();if(!p.getOrder().getId().equals(orderId))throw new ConflictException("A chave de idempotência já foi utilizada em outro pedido.");return response(p);}
   OrderEntity order=orders.findByIdForUpdate(orderId).orElseThrow(()->new ResourceNotFoundException("Pedido não encontrado: "+orderId));
   if(order.getStatus()!=OrderStatus.PENDING)throw new ConflictException("Somente pedidos pendentes podem iniciar um pagamento.");
-  if(payments.findByOrderId(orderId).isPresent())throw new ConflictException("Este pedido já possui um pagamento.");
+  var latest=payments.findFirstByOrderIdOrderByCreatedAtDesc(orderId);if(latest.isPresent()&&(latest.get().getStatus()==PaymentStatus.PENDING||latest.get().getStatus()==PaymentStatus.APPROVED))throw new ConflictException("Este pedido já possui um pagamento ativo ou aprovado.");
   Payment p=payments.saveAndFlush(new Payment(order,request.method(),key,"pending"));
   p.setProviderReference(gateway.createPayment(p.getId(),orderId,p.getAmount(),request.method()));
   return response(payments.save(p));
