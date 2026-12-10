@@ -121,7 +121,7 @@ A paginação está disponível em:
 - Falta de estoque reverte a transação inteira.
 - Linhas repetidas do mesmo produto são consolidadas.
 - Cancelamento permitido apenas antes do envio; estoque reservado é devolvido uma única vez.
-- Um pedido possui no máximo um pagamento e cada chave de idempotência é única.
+- Um pedido pode ter tentativas de pagamento sequenciais; só pode existir uma tentativa pendente ou aprovada por vez, e cada chave de idempotência é única. Uma tentativa rejeitada pode ser refeita com uma nova chave.
 - Apenas pagamento pendente pode receber decisão sandbox.
 - Migrações aplicadas são imutáveis; novas mudanças no esquema devem criar novos arquivos Flyway.
 
