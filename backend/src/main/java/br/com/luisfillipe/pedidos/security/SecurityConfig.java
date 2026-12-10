@@ -30,6 +30,7 @@ public class SecurityConfig {
  @Bean SecurityFilterChain securityFilterChain(HttpSecurity http,JwtAuthenticationConverter converter)throws Exception{
   return http.csrf(csrf->csrf.disable()).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
    .authorizeHttpRequests(a->a.requestMatchers("/api/auth/**","/actuator/health").permitAll()
+    .requestMatchers(HttpMethod.GET,"/api/customers/**").hasAnyRole("ADMIN","OPERATOR")
     .requestMatchers(HttpMethod.GET,"/api/products/**").hasAnyRole("ADMIN","OPERATOR")
     .requestMatchers(HttpMethod.GET,"/api/orders/**").hasAnyRole("ADMIN","OPERATOR")
     .requestMatchers(HttpMethod.POST,"/api/orders").hasAnyRole("ADMIN","OPERATOR")
