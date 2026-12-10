@@ -132,7 +132,8 @@ A paginação está disponível em:
 | POST | /api/auth/register | Público | Registra OPERATOR |
 | POST | /api/auth/login | Público | Autentica e emite JWT |
 | GET | /api/customers | ADMIN/OPERATOR | Lista clientes paginados |
-| GET | /api/customers/{id} | ADMIN/OPERATOR | Consulta cliente |\n| POST | /api/customers | ADMIN | Cadastra cliente |
+| GET | /api/customers/{id} | ADMIN/OPERATOR | Consulta cliente |
+| POST | /api/customers | ADMIN | Cadastra cliente |
 | GET | /api/products | ADMIN/OPERATOR | Lista produtos paginados |
 | GET/POST | /api/products/{id} / /api/products | ADMIN (GET também OPERATOR) | Consulta/cadastra produto |
 | PUT | /api/products/{id} | ADMIN | Atualiza produto |
