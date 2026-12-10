@@ -231,7 +231,7 @@ class OrderApiIntegrationTest {
 
         mvc.perform(get("/api/orders/customer/" + customerId))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$[0].id").value(orderId));
+            .andExpect(jsonPath("$.content[0].id").value(orderId));
 
         mvc.perform(get("/api/orders/customer/999999"))
             .andExpect(status().isNotFound());
