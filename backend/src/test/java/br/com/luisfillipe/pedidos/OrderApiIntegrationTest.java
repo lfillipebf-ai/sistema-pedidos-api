@@ -328,6 +328,19 @@ class OrderApiIntegrationTest {
     }
 
 
+
+    @Test
+    void rejectedPaymentCanBeRetriedWithANewIdempotencyKey() {
+        long customerId = createCustomer();
+        long productId = createProduct(3);
+        long orderId = createOrder(customerId, productId, 1);
+        var first = paymentService.create(orderId, "attempt-one-" + orderId, new PaymentRequest(PaymentMethod.PIX));
+        paymentService.sandboxDecision(first.id(), false);
+        var second = paymentService.create(orderId, "attempt-two-" + orderId, new PaymentRequest(PaymentMethod.CARD));
+        assertEquals(PaymentStatus.PENDING, second.status());
+        org.junit.jupiter.api.Assertions.assertNotEquals(first.id(), second.id());
+    }
+
     @Test
     void cancellingPaidOrderMarksSandboxPaymentRefunded() throws Exception {
         long customerId = createCustomer();
