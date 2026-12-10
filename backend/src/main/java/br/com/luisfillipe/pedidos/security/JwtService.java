@@ -15,6 +15,6 @@ public class JwtService {
   if(secret==null||secret.getBytes(StandardCharsets.UTF_8).length<32) throw new IllegalStateException("JWT_SECRET deve conter pelo menos 32 bytes.");
   this.key=Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8)); this.expirationMinutes=expirationMinutes;
  }
- public String generate(UserAccount user){Instant now=Instant.now();return Jwts.builder().subject(user.getEmail()).claim("role",user.getRole().name()).issuedAt(Date.from(now)).expiration(Date.from(now.plusSeconds(expirationMinutes*60))).signWith(key).compact();}
+ public String generate(UserAccount user){Instant now=Instant.now();return Jwts.builder().subject(user.getEmail()).claim("role",user.getRole().name()).issuedAt(Date.from(now)).expiration(Date.from(now.plusSeconds(expirationMinutes*60))).signWith(key,Jwts.SIG.HS256).compact();}
  public String secretForDecoder(){return java.util.Base64.getEncoder().encodeToString(key.getEncoded());}
 }
