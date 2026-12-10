@@ -9,8 +9,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
+    name: Unit and integration tests (H2)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -27,7 +32,7 @@ jobs:
         run: mvn --batch-mode --no-transfer-progress clean verify
 
   postgres-integration:
-    name: Integration tests with PostgreSQL 16
+    name: Integration tests and migration validation (PostgreSQL 16)
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -54,10 +59,12 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
-      - name: Verify against PostgreSQL
+      - name: Verify against PostgreSQL and Flyway schema
         run: mvn --batch-mode --no-transfer-progress clean verify
         env:
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/pedidos
           SPRING_DATASOURCE_USERNAME: postgres
           SPRING_DATASOURCE_PASSWORD: postgres
           SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+          FLYWAY_ENABLED: "true"
+          DDL_AUTO: validate
