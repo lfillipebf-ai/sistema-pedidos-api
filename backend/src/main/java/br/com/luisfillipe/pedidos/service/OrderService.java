@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -48,11 +49,19 @@ public class OrderService {
                         "Cliente não encontrado: " + request.customerId()
                 ));
 
+        // Consolida linhas repetidas para manter um único item por produto no pedido.
+        Map<Long, Integer> requestedQuantities = new LinkedHashMap<>();
+        try {
+            for (OrderLineRequest line : request.items()) {
+                requestedQuantities.merge(line.productId(), line.quantity(), Math::addExact);
+            }
+        } catch (ArithmeticException exception) {
+            throw new ConflictException("A quantidade total de um produto excede o limite suportado.");
+        }
+
         // Bloqueia os produtos em ordem crescente para reduzir risco de deadlock.
         Map<Long, Product> lockedProducts = new HashMap<>();
-        request.items().stream()
-                .map(OrderLineRequest::productId)
-                .distinct()
+        requestedQuantities.keySet().stream()
                 .sorted()
                 .forEach(productId -> {
                     Product product = products.findByIdForUpdate(productId)
@@ -66,26 +75,25 @@ public class OrderService {
         order.setCustomer(customer);
         BigDecimal total = BigDecimal.ZERO;
 
-        for (OrderLineRequest line : request.items()) {
-            Product product = lockedProducts.get(line.productId());
-            if (product.getStock() < line.quantity()) {
+        for (Map.Entry<Long, Integer> requested : requestedQuantities.entrySet()) {
+            Product product = lockedProducts.get(requested.getKey());
+            int quantity = requested.getValue();
+            if (product.getStock() < quantity) {
                 throw new ConflictException(
                         "Estoque insuficiente para o produto: " + product.getName()
                 );
             }
 
-            product.setStock(product.getStock() - line.quantity());
+            product.setStock(product.getStock() - quantity);
 
             OrderItem item = new OrderItem();
             item.setOrder(order);
             item.setProduct(product);
-            item.setQuantity(line.quantity());
+            item.setQuantity(quantity);
             item.setUnitPrice(product.getPrice());
             order.getItems().add(item);
 
-            total = total.add(
-                    product.getPrice().multiply(BigDecimal.valueOf(line.quantity()))
-            );
+            total = total.add(product.getPrice().multiply(BigDecimal.valueOf(quantity)));
             if (total.compareTo(MAX_ORDER_TOTAL) > 0) {
                 throw new ConflictException("O total do pedido excede o limite monetário suportado.");
             }
