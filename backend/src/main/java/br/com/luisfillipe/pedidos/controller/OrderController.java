@@ -1,5 +1,5 @@
 package br.com.luisfillipe.pedidos.controller;
-import br.com.luisfillipe.pedidos.dto.*;import br.com.luisfillipe.pedidos.service.OrderService;import jakarta.validation.Valid;import org.springframework.data.domain.*;import org.springframework.http.HttpStatus;import org.springframework.web.bind.annotation.*;
+import br.com.luisfillipe.pedidos.dto.*;import br.com.luisfillipe.pedidos.service.OrderService;import jakarta.validation.Valid;import org.springframework.data.domain.*;import org.springframework.data.web.PageableDefault;import org.springframework.http.HttpStatus;import org.springframework.web.bind.annotation.*;
 @RestController @RequestMapping("/api/orders") public class OrderController {
  private final OrderService service;public OrderController(OrderService s){service=s;}
  @GetMapping public Page<OrderResponse> list(@PageableDefault(size=20,sort="id",direction=Sort.Direction.DESC) Pageable pageable){return service.list(pageable);}
