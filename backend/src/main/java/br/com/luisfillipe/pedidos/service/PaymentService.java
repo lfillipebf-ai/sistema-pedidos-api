@@ -10,14 +10,15 @@ import br.com.luisfillipe.pedidos.dto.*;import br.com.luisfillipe.pedidos.except
   if(order.getStatus()!=OrderStatus.PENDING)throw new ConflictException("Somente pedidos pendentes podem iniciar um pagamento.");
   if(payments.findByOrderId(orderId).isPresent())throw new ConflictException("Este pedido já possui um pagamento.");
   Payment p=payments.saveAndFlush(new Payment(order,request.method(),key,"pending"));
-  p.setStatus(PaymentStatus.PENDING);
-  // Gateway sandbox simula a criação da intenção; nenhuma cobrança real é realizada.
+  p.setProviderReference(gateway.createPayment(p.getId(),orderId,p.getAmount(),request.method()));
   return response(payments.save(p));
  }
  @Transactional public PaymentResponse sandboxDecision(Long id,boolean approve){
+  Payment snapshot=payments.findById(id).orElseThrow(()->new ResourceNotFoundException("Pagamento não encontrado: "+id));
+  OrderEntity order=orders.findByIdForUpdate(snapshot.getOrder().getId()).orElseThrow(()->new ResourceNotFoundException("Pedido não encontrado."));
   Payment p=payments.findByIdForUpdate(id).orElseThrow(()->new ResourceNotFoundException("Pagamento não encontrado: "+id));
   if(p.getStatus()!=PaymentStatus.PENDING)throw new ConflictException("Somente pagamentos pendentes podem receber uma decisão.");
-  if(approve){p.setStatus(PaymentStatus.APPROVED);OrderEntity o=orders.findByIdForUpdate(p.getOrder().getId()).orElseThrow();o.setStatus(OrderStatus.CONFIRMED);}
+  if(approve){p.setStatus(PaymentStatus.APPROVED);if(order.getStatus()!=OrderStatus.PENDING)throw new ConflictException("O pedido não está mais pendente.");order.setStatus(OrderStatus.CONFIRMED);}
   else p.setStatus(PaymentStatus.REJECTED);
   return response(p);
  }
