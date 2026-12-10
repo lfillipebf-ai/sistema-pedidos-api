@@ -1,123 +1,124 @@
 openapi: 3.1.0
 info:
   title: Sistema de Pedidos API
-  version: 1.0.0
-  description: API REST para clientes, catálogo, estoque e ciclo de vida de pedidos.
+  version: 2.0.0
+  description: API de pedidos com autenticação JWT, autorização por papéis, estoque transacional, paginação e pagamentos sandbox.
 servers:
   - url: http://localhost:8080
+security:
+  - bearerAuth: []
 tags:
+  - name: Autenticação
   - name: Clientes
   - name: Produtos
   - name: Pedidos
+  - name: Pagamentos
 paths:
+  /api/auth/register:
+    post:
+      tags: [Autenticação]
+      security: []
+      summary: Registra operador
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Credentials'}
+      responses:
+        '201': {description: Conta criada e JWT emitido, content: {application/json: {schema: {$ref: '#/components/schemas/AuthResponse'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /api/auth/login:
+    post:
+      tags: [Autenticação]
+      security: []
+      summary: Autentica e emite JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Credentials'}
+      responses:
+        '200': {description: Login realizado, content: {application/json: {schema: {$ref: '#/components/schemas/AuthResponse'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {description: Credenciais inválidas}
   /api/customers:
     get:
       tags: [Clientes]
-      summary: Lista clientes
+      summary: Lista clientes paginados (ADMIN)
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/Size'}, {$ref: '#/components/parameters/Sort'}]
       responses:
-        '200':
-          description: Lista de clientes
-          content:
-            application/json:
-              schema:
-                type: array
-                items: {$ref: '#/components/schemas/Customer'}
+        '200': {description: Página de clientes, content: {application/json: {schema: {$ref: '#/components/schemas/CustomerPage'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
     post:
       tags: [Clientes]
-      summary: Cadastra cliente
+      summary: Cadastra cliente (ADMIN)
       requestBody:
         required: true
         content:
           application/json:
             schema: {$ref: '#/components/schemas/CustomerRequest'}
       responses:
-        '201':
-          description: Cliente criado
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Customer'}
+        '201': {description: Cliente criado, content: {application/json: {schema: {$ref: '#/components/schemas/Customer'}}}}
         '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
   /api/customers/{id}:
-    parameters:
-      - $ref: '#/components/parameters/Id'
+    parameters: [{$ref: '#/components/parameters/Id'}]
     get:
       tags: [Clientes]
-      summary: Consulta cliente
+      summary: Consulta cliente (ADMIN)
       responses:
-        '200':
-          description: Cliente encontrado
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Customer'}
+        '200': {description: Cliente, content: {application/json: {schema: {$ref: '#/components/schemas/Customer'}}}}
         '404': {$ref: '#/components/responses/NotFound'}
   /api/products:
     get:
       tags: [Produtos]
-      summary: Lista produtos
+      summary: Lista produtos paginados (ADMIN/OPERATOR)
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/Size'}, {$ref: '#/components/parameters/Sort'}]
       responses:
-        '200':
-          description: Lista de produtos
-          content:
-            application/json:
-              schema:
-                type: array
-                items: {$ref: '#/components/schemas/Product'}
+        '200': {description: Página de produtos, content: {application/json: {schema: {$ref: '#/components/schemas/ProductPage'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
     post:
       tags: [Produtos]
-      summary: Cadastra produto
+      summary: Cadastra produto (ADMIN)
       requestBody:
         required: true
         content:
           application/json:
             schema: {$ref: '#/components/schemas/ProductRequest'}
       responses:
-        '201':
-          description: Produto criado
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Product'}
+        '201': {description: Produto criado, content: {application/json: {schema: {$ref: '#/components/schemas/Product'}}}}
         '400': {$ref: '#/components/responses/BadRequest'}
+        '403': {$ref: '#/components/responses/Forbidden'}
   /api/products/{id}:
-    parameters:
-      - $ref: '#/components/parameters/Id'
+    parameters: [{$ref: '#/components/parameters/Id'}]
     get:
       tags: [Produtos]
-      summary: Consulta produto
+      summary: Consulta produto (ADMIN/OPERATOR)
       responses:
-        '200':
-          description: Produto encontrado
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Product'}
+        '200': {description: Produto, content: {application/json: {schema: {$ref: '#/components/schemas/Product'}}}}
         '404': {$ref: '#/components/responses/NotFound'}
     put:
       tags: [Produtos]
-      summary: Substitui os dados editáveis do produto
+      summary: Atualiza produto (ADMIN)
       requestBody:
         required: true
         content:
           application/json:
             schema: {$ref: '#/components/schemas/ProductRequest'}
       responses:
-        '200':
-          description: Produto atualizado
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Product'}
+        '200': {description: Produto atualizado, content: {application/json: {schema: {$ref: '#/components/schemas/Product'}}}}
         '400': {$ref: '#/components/responses/BadRequest'}
-        '404': {$ref: '#/components/responses/NotFound'}
+        '403': {$ref: '#/components/responses/Forbidden'}
   /api/orders:
     get:
       tags: [Pedidos]
-      summary: Lista pedidos com itens e cliente
+      summary: Lista pedidos paginados (ADMIN/OPERATOR)
+      parameters: [{$ref: '#/components/parameters/Page'}, {$ref: '#/components/parameters/Size'}, {$ref: '#/components/parameters/Sort'}]
       responses:
-        '200':
-          description: Lista de pedidos
-          content:
-            application/json:
-              schema:
-                type: array
-                items: {$ref: '#/components/schemas/Order'}
+        '200': {description: Página de pedidos, content: {application/json: {schema: {$ref: '#/components/schemas/OrderPage'}}}}
     post:
       tags: [Pedidos]
       summary: Cria pedido e reserva estoque atomicamente
@@ -127,27 +128,17 @@ paths:
           application/json:
             schema: {$ref: '#/components/schemas/OrderRequest'}
       responses:
-        '201':
-          description: Pedido criado
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Order'}
+        '201': {description: Pedido criado, content: {application/json: {schema: {$ref: '#/components/schemas/Order'}}}}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
-        '409':
-          description: Estoque insuficiente ou conflito de negócio
+        '409': {$ref: '#/components/responses/Conflict'}
   /api/orders/{id}:
-    parameters:
-      - $ref: '#/components/parameters/Id'
+    parameters: [{$ref: '#/components/parameters/Id'}]
     get:
       tags: [Pedidos]
       summary: Consulta pedido
       responses:
-        '200':
-          description: Pedido encontrado
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Order'}
+        '200': {description: Pedido, content: {application/json: {schema: {$ref: '#/components/schemas/Order'}}}}
         '404': {$ref: '#/components/responses/NotFound'}
   /api/orders/customer/{customerId}:
     parameters:
@@ -155,25 +146,20 @@ paths:
         in: path
         required: true
         schema: {type: integer, format: int64, minimum: 1}
+      - {$ref: '#/components/parameters/Page'}
+      - {$ref: '#/components/parameters/Size'}
+      - {$ref: '#/components/parameters/Sort'}
     get:
       tags: [Pedidos]
-      summary: Lista pedidos de um cliente
+      summary: Lista pedidos do cliente de forma paginada
       responses:
-        '200':
-          description: Lista de pedidos
-          content:
-            application/json:
-              schema:
-                type: array
-                items: {$ref: '#/components/schemas/Order'}
+        '200': {description: Página de pedidos, content: {application/json: {schema: {$ref: '#/components/schemas/OrderPage'}}}}
         '404': {$ref: '#/components/responses/NotFound'}
   /api/orders/{id}/status:
-    parameters:
-      - $ref: '#/components/parameters/Id'
+    parameters: [{$ref: '#/components/parameters/Id'}]
     patch:
       tags: [Pedidos]
-      summary: Avança o status do pedido
-      description: Transições válidas são PENDING para CONFIRMED ou CANCELLED; CONFIRMED para SHIPPED ou CANCELLED; SHIPPED para DELIVERED.
+      summary: Altera status manualmente (ADMIN)
       requestBody:
         required: true
         content:
@@ -182,38 +168,129 @@ paths:
               type: object
               required: [status]
               properties:
-                status:
-                  type: string
-                  enum: [CONFIRMED, SHIPPED, DELIVERED, CANCELLED]
+                status: {type: string, enum: [CONFIRMED, SHIPPED, DELIVERED, CANCELLED]}
       responses:
-        '200':
-          description: Status atualizado
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/Order'}
+        '200': {description: Pedido atualizado, content: {application/json: {schema: {$ref: '#/components/schemas/Order'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /api/payments/orders/{orderId}:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: {type: string, minLength: 1, maxLength: 100}
+    post:
+      tags: [Pagamentos]
+      summary: Cria intenção de pagamento sandbox
+      description: Não realiza cobrança real. Repetir a mesma chave para o mesmo pedido retorna o mesmo pagamento.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [method]
+              properties:
+                method: {type: string, enum: [PIX, CARD]}
+      responses:
+        '201': {description: Pagamento criado, content: {application/json: {schema: {$ref: '#/components/schemas/Payment'}}}}
         '400': {$ref: '#/components/responses/BadRequest'}
         '404': {$ref: '#/components/responses/NotFound'}
-        '409':
-          description: Transição de status não permitida
+        '409': {$ref: '#/components/responses/Conflict'}
+  /api/payments/{id}:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    get:
+      tags: [Pagamentos]
+      summary: Consulta pagamento
+      responses:
+        '200': {description: Pagamento, content: {application/json: {schema: {$ref: '#/components/schemas/Payment'}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/payments/{id}/sandbox/decision:
+    parameters: [{$ref: '#/components/parameters/Id'}]
+    post:
+      tags: [Pagamentos]
+      summary: Simula aprovação ou rejeição (ADMIN)
+      parameters:
+        - name: approve
+          in: query
+          required: true
+          schema: {type: boolean}
+      responses:
+        '200': {description: Decisão aplicada, content: {application/json: {schema: {$ref: '#/components/schemas/Payment'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /actuator/health:
+    get:
+      tags: [Autenticação]
+      security: []
+      summary: Verifica disponibilidade da API
+      responses:
+        '200': {description: API disponível}
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   parameters:
     Id:
       name: id
       in: path
       required: true
       schema: {type: integer, format: int64, minimum: 1}
+    Page:
+      name: page
+      in: query
+      schema: {type: integer, minimum: 0, default: 0}
+    Size:
+      name: size
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+    Sort:
+      name: sort
+      in: query
+      description: Propriedade e direção, por exemplo id,desc.
+      schema: {type: array, items: {type: string}, default: [id,desc]}
+      style: form
+      explode: true
   responses:
     BadRequest:
       description: Requisição inválida
-      content:
-        application/json:
-          schema: {$ref: '#/components/schemas/ApiError'}
+      content: {application/json: {schema: {$ref: '#/components/schemas/ApiError'}}}
+    Unauthorized:
+      description: Token ausente, inválido ou expirado
+      content: {application/json: {schema: {$ref: '#/components/schemas/ApiError'}}}
+    Forbidden:
+      description: Papel sem permissão
+      content: {application/json: {schema: {$ref: '#/components/schemas/ApiError'}}}
     NotFound:
       description: Recurso não encontrado
-      content:
-        application/json:
-          schema: {$ref: '#/components/schemas/ApiError'}
+      content: {application/json: {schema: {$ref: '#/components/schemas/ApiError'}}}
+    Conflict:
+      description: Conflito de negócio ou idempotência
+      content: {application/json: {schema: {$ref: '#/components/schemas/ApiError'}}}
   schemas:
+    Credentials:
+      type: object
+      required: [email, password]
+      properties:
+        email: {type: string, format: email, maxLength: 180}
+        password: {type: string, minLength: 10, maxLength: 72, writeOnly: true}
+    AuthResponse:
+      type: object
+      required: [accessToken, tokenType, expiresInSeconds, email, role]
+      properties:
+        accessToken: {type: string}
+        tokenType: {type: string, example: Bearer}
+        expiresInSeconds: {type: integer}
+        email: {type: string, format: email}
+        role: {type: string, enum: [ADMIN, OPERATOR]}
     CustomerRequest:
       type: object
       required: [name]
@@ -225,8 +302,7 @@ components:
         - {$ref: '#/components/schemas/CustomerRequest'}
         - type: object
           required: [id]
-          properties:
-            id: {type: integer, format: int64}
+          properties: {id: {type: integer, format: int64}}
     ProductRequest:
       type: object
       required: [name, price, stock]
@@ -239,8 +315,7 @@ components:
         - {$ref: '#/components/schemas/ProductRequest'}
         - type: object
           required: [id]
-          properties:
-            id: {type: integer, format: int64}
+          properties: {id: {type: integer, format: int64}}
     OrderRequest:
       type: object
       required: [customerId, items]
@@ -258,7 +333,6 @@ components:
               quantity: {type: integer, minimum: 1}
     OrderItem:
       type: object
-      required: [productId, productName, quantity, unitPrice, subtotal]
       properties:
         productId: {type: integer, format: int64}
         productName: {type: string}
@@ -267,27 +341,54 @@ components:
         subtotal: {type: number}
     Order:
       type: object
-      required: [id, customerId, customerName, status, total, createdAt, items]
       properties:
         id: {type: integer, format: int64}
         customerId: {type: integer, format: int64}
         customerName: {type: string}
-        status:
-          type: string
-          enum: [PENDING, CONFIRMED, SHIPPED, DELIVERED, CANCELLED]
+        status: {type: string, enum: [PENDING, CONFIRMED, SHIPPED, DELIVERED, CANCELLED]}
         total: {type: number}
         createdAt: {type: string, format: date-time}
-        items:
-          type: array
-          items: {$ref: '#/components/schemas/OrderItem'}
+        items: {type: array, items: {$ref: '#/components/schemas/OrderItem'}}
+    Payment:
+      type: object
+      properties:
+        id: {type: integer, format: int64}
+        orderId: {type: integer, format: int64}
+        status: {type: string, enum: [PENDING, APPROVED, REJECTED, REFUNDED]}
+        method: {type: string, enum: [PIX, CARD]}
+        amount: {type: number}
+        providerReference: {type: string}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    PageMetadata:
+      type: object
+      properties:
+        totalElements: {type: integer, format: int64}
+        totalPages: {type: integer}
+        size: {type: integer}
+        number: {type: integer}
+        first: {type: boolean}
+        last: {type: boolean}
+    CustomerPage:
+      allOf:
+        - {$ref: '#/components/schemas/PageMetadata'}
+        - type: object
+          properties: {content: {type: array, items: {$ref: '#/components/schemas/Customer'}}}
+    ProductPage:
+      allOf:
+        - {$ref: '#/components/schemas/PageMetadata'}
+        - type: object
+          properties: {content: {type: array, items: {$ref: '#/components/schemas/Product'}}}
+    OrderPage:
+      allOf:
+        - {$ref: '#/components/schemas/PageMetadata'}
+        - type: object
+          properties: {content: {type: array, items: {$ref: '#/components/schemas/Order'}}}
     ApiError:
       type: object
-      required: [timestamp, status, error, message, validationErrors]
       properties:
         timestamp: {type: string, format: date-time}
         status: {type: integer}
         error: {type: string}
         message: {type: string}
-        validationErrors:
-          type: object
-          additionalProperties: {type: string}
+        validationErrors: {type: object, additionalProperties: {type: string}}
