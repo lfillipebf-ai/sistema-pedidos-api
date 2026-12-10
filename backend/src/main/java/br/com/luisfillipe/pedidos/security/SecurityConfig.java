@@ -33,6 +33,8 @@ public class SecurityConfig {
     .requestMatchers(HttpMethod.GET,"/api/products/**").hasAnyRole("ADMIN","OPERATOR")
     .requestMatchers(HttpMethod.GET,"/api/orders/**").hasAnyRole("ADMIN","OPERATOR")
     .requestMatchers(HttpMethod.POST,"/api/orders").hasAnyRole("ADMIN","OPERATOR")
+    .requestMatchers(HttpMethod.GET,"/api/payments/**").hasAnyRole("ADMIN","OPERATOR")
+    .requestMatchers(HttpMethod.POST,"/api/payments/orders/**").hasAnyRole("ADMIN","OPERATOR")
     .anyRequest().hasRole("ADMIN"))
    .oauth2ResourceServer(o->o.jwt(j->j.jwtAuthenticationConverter(converter)))
    .build();
