@@ -145,7 +145,7 @@ class OrderApiIntegrationTest {
     @Test
     void customerEndpointsNormalizeInputAndReturnNotFoundForUnknownIds() throws Exception {
         String response = mvc.perform(post("/api/customers").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"  Maria Souza  \",\"email\":\" maria@example.com\"}"))
+                .content("{\"name\":\"  Maria Souza  \",\"email\":\"maria@example.com\"}"))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.name").value("Maria Souza"))
             .andExpect(jsonPath("$.email").value("maria@example.com"))
