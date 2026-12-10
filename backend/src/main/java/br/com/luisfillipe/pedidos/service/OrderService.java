@@ -14,6 +14,8 @@ import br.com.luisfillipe.pedidos.model.Product;
 import br.com.luisfillipe.pedidos.repository.CustomerRepository;
 import br.com.luisfillipe.pedidos.repository.OrderRepository;
 import br.com.luisfillipe.pedidos.repository.ProductRepository;
+import br.com.luisfillipe.pedidos.repository.PaymentRepository;
+import br.com.luisfillipe.pedidos.model.PaymentStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,15 +35,18 @@ public class OrderService {
     private final OrderRepository orders;
     private final CustomerRepository customers;
     private final ProductRepository products;
+    private final PaymentRepository payments;
 
     public OrderService(
             OrderRepository orders,
             CustomerRepository customers,
-            ProductRepository products
+            ProductRepository products,
+            PaymentRepository payments
     ) {
         this.orders = orders;
         this.customers = customers;
         this.products = products;
+        this.payments = payments;
     }
 
     @Transactional
@@ -146,6 +151,10 @@ public class OrderService {
         }
 
         if (nextStatus == OrderStatus.CANCELLED) {
+            payments.findByOrderId(order.getId()).ifPresent(payment -> {
+                if (payment.getStatus() == PaymentStatus.APPROVED) payment.setStatus(PaymentStatus.REFUNDED);
+                else if (payment.getStatus() == PaymentStatus.PENDING) payment.setStatus(PaymentStatus.REJECTED);
+            });
             List<OrderItem> items = order.getItems().stream()
                     .sorted(Comparator.comparing(item -> item.getProduct().getId()))
                     .toList();
