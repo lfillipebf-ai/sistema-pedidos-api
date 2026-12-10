@@ -1,13 +1,16 @@
 package br.com.luisfillipe.pedidos.exception;
 
-import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -17,6 +20,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ApiError> notFound(ResourceNotFoundException ex) {
         return response(HttpStatus.NOT_FOUND, ex.getMessage(), Map.of());
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiError> routeNotFound(NoResourceFoundException ex) {
+        return response(HttpStatus.NOT_FOUND, "Rota não encontrada.", Map.of());
     }
 
     @ExceptionHandler(ConflictException.class)
@@ -32,9 +40,14 @@ public class GlobalExceptionHandler {
         return response(HttpStatus.BAD_REQUEST, "Um ou mais campos são inválidos.", errors);
     }
 
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ApiError> unreadable(HttpMessageNotReadableException ex) {
-        return response(HttpStatus.BAD_REQUEST, "Corpo da requisição inválido ou malformado.", Map.of());
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<ApiError> badRequest(Exception ex) {
+        return response(HttpStatus.BAD_REQUEST, "A requisição contém dados inválidos ou malformados.", Map.of());
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiError> methodNotAllowed(HttpRequestMethodNotSupportedException ex) {
+        return response(HttpStatus.METHOD_NOT_ALLOWED, "Método HTTP não permitido para esta rota.", Map.of());
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
@@ -43,7 +56,12 @@ public class GlobalExceptionHandler {
     }
 
     private ResponseEntity<ApiError> response(HttpStatus status, String message, Map<String, String> errors) {
-        return ResponseEntity.status(status).body(new ApiError(OffsetDateTime.now(), status.value(),
-            status.getReasonPhrase(), message, errors));
+        return ResponseEntity.status(status).body(new ApiError(
+                OffsetDateTime.now(),
+                status.value(),
+                status.getReasonPhrase(),
+                message,
+                errors
+        ));
     }
 }
