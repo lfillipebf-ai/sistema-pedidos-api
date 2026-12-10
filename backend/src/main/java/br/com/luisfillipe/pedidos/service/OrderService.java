@@ -151,7 +151,7 @@ public class OrderService {
         }
 
         if (nextStatus == OrderStatus.CANCELLED) {
-            payments.findByOrderId(order.getId()).ifPresent(payment -> {
+            payments.findFirstByOrderIdOrderByCreatedAtDesc(order.getId()).ifPresent(payment -> {
                 if (payment.getStatus() == PaymentStatus.APPROVED) payment.setStatus(PaymentStatus.REFUNDED);
                 else if (payment.getStatus() == PaymentStatus.PENDING) payment.setStatus(PaymentStatus.REJECTED);
             });
