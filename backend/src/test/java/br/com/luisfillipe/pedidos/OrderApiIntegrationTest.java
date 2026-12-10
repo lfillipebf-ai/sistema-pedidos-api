@@ -327,6 +327,25 @@ class OrderApiIntegrationTest {
         assertEquals(OrderStatus.CONFIRMED, orders.findById(orderId).orElseThrow().getStatus());
     }
 
+
+    @Test
+    void cancellingPaidOrderMarksSandboxPaymentRefunded() throws Exception {
+        long customerId = createCustomer();
+        long productId = createProduct(4);
+        long orderId = createOrder(customerId, productId, 1);
+        var payment = paymentService.create(orderId, "refund-order-" + orderId, new PaymentRequest(PaymentMethod.CARD));
+        paymentService.sandboxDecision(payment.id(), true);
+
+        mvc.perform(patch("/api/orders/" + orderId + "/status")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"CANCELLED\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("CANCELLED"));
+
+        assertEquals(PaymentStatus.REFUNDED, payments.findById(payment.id()).orElseThrow().getStatus());
+        assertEquals(4, products.findById(productId).orElseThrow().getStock());
+    }
+
     @Test
     void paginatedListingsExposeMetadataAndRespectPageSize() throws Exception {
         createProduct(1);
