@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/lfillipebf-ai/sistema-pedidos-api/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lfillipebf-ai/sistema-pedidos-api/actions/workflows/ci.yml)
 [![Java](https://img.shields.io/badge/Java-17-blue)](https://adoptium.net/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.6-6DB33F)](https://spring.io/projects/spring-boot)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.16-6DB33F)](https://spring.io/projects/spring-boot)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1)](https://www.postgresql.org/)
 
 API REST para gerenciamento de clientes, catálogo, estoque e pedidos, desenvolvida como projeto acadêmico de portfólio.
@@ -16,7 +16,7 @@ O contrato HTTP está documentado em [OpenAPI 3.1](docs/openapi.yaml). O esquema
 ## Tecnologias
 
 - Java 17
-- Spring Boot 3.5.6
+- Spring Boot 3.5.16
 - Spring Web e Bean Validation
 - Spring Data JPA / Hibernate
 - PostgreSQL 16
