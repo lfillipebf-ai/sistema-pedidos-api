@@ -330,7 +330,7 @@ class OrderApiIntegrationTest {
 
 
     @Test
-    void rejectedPaymentCanBeRetriedWithANewIdempotencyKey() {
+    void rejectedPaymentCanBeRetriedWithANewIdempotencyKey() throws Exception {
         long customerId = createCustomer();
         long productId = createProduct(3);
         long orderId = createOrder(customerId, productId, 1);
