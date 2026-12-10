@@ -26,6 +26,9 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-pedidos}
       DB_USERNAME: ${DB_USERNAME:-postgres}
       DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      JWT_SECRET: ${JWT_SECRET:-local-development-secret-change-before-deploy-2026}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     ports:
       - "127.0.0.1:8080:8080"
 
