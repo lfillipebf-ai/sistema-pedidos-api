@@ -149,6 +149,7 @@ A suíte de integração com MockMvc cobre cadastro e consulta de clientes e pro
 O GitHub Actions executa a suíte com Java 17 em dois ambientes:
 - H2 em memória para feedback rápido.
 - PostgreSQL 16 com execução das migrações Flyway e validação do mapeamento Hibernate.
+- Build da imagem Docker e validação da configuração do Docker Compose.
 
 O Dependabot verifica semanalmente atualizações das dependências Maven, GitHub Actions e imagens Docker.
 
