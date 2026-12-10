@@ -73,6 +73,9 @@ jobs:
     needs: [build, postgres-integration]
     name: Docker image and Compose validation
     runs-on: ubuntu-latest
+    env:
+      DB_PASSWORD: postgres
+      JWT_SECRET: github-actions-test-secret-at-least-32-bytes-long
     steps:
       - uses: actions/checkout@v7
       - name: Validate Docker Compose configuration
