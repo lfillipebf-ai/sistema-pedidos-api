@@ -34,7 +34,7 @@ Java 17 · Spring Boot 3.5.16 · Spring Security · JWT (JJWT) · BCrypt · Spri
 | Operação | ADMIN | OPERATOR |
 |---|:---:|:---:|
 | Registrar conta / login | Público | Público |
-| Consultar produtos | Sim | Sim |
+| Consultar clientes e produtos | Sim | Sim |
 | Consultar pedidos | Sim | Sim |
 | Criar pedidos | Sim | Sim |
 | Consultar pagamentos | Sim | Sim |
@@ -131,8 +131,8 @@ A paginação está disponível em:
 |---|---|---|---|
 | POST | /api/auth/register | Público | Registra OPERATOR |
 | POST | /api/auth/login | Público | Autentica e emite JWT |
-| GET | /api/customers | ADMIN | Lista clientes paginados |
-| GET/POST | /api/customers/{id} / /api/customers | ADMIN | Consulta/cadastra cliente |
+| GET | /api/customers | ADMIN/OPERATOR | Lista clientes paginados |
+| GET | /api/customers/{id} | ADMIN/OPERATOR | Consulta cliente |\n| POST | /api/customers | ADMIN | Cadastra cliente |
 | GET | /api/products | ADMIN/OPERATOR | Lista produtos paginados |
 | GET/POST | /api/products/{id} / /api/products | ADMIN (GET também OPERATOR) | Consulta/cadastra produto |
 | PUT | /api/products/{id} | ADMIN | Atualiza produto |
