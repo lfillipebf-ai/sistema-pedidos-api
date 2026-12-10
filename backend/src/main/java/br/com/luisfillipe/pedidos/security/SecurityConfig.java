@@ -9,6 +9,8 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -24,14 +26,15 @@ public class SecurityConfig {
   SecretKey secretKey=new SecretKeySpec(key,"HmacSHA256");
   return NimbusJwtDecoder.withSecretKey(secretKey).macAlgorithm(MacAlgorithm.HS256).build();
  }
- @Bean SecurityFilterChain securityFilterChain(HttpSecurity http)throws Exception{
+ @Bean JwtAuthenticationConverter jwtAuthenticationConverter(){JwtGrantedAuthoritiesConverter authorities=new JwtGrantedAuthoritiesConverter();authorities.setAuthoritiesClaimName("role");authorities.setAuthorityPrefix("ROLE_");JwtAuthenticationConverter converter=new JwtAuthenticationConverter();converter.setJwtGrantedAuthoritiesConverter(authorities);return converter;}
+ @Bean SecurityFilterChain securityFilterChain(HttpSecurity http,JwtAuthenticationConverter converter)throws Exception{
   return http.csrf(csrf->csrf.disable()).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
    .authorizeHttpRequests(a->a.requestMatchers("/api/auth/**","/actuator/health").permitAll()
     .requestMatchers(HttpMethod.GET,"/api/products/**").hasAnyRole("ADMIN","OPERATOR")
     .requestMatchers(HttpMethod.GET,"/api/orders/**").hasAnyRole("ADMIN","OPERATOR")
     .requestMatchers(HttpMethod.POST,"/api/orders").hasAnyRole("ADMIN","OPERATOR")
     .anyRequest().hasRole("ADMIN"))
-   .oauth2ResourceServer(o->o.jwt(Customizer.withDefaults()))
+   .oauth2ResourceServer(o->o.jwt(j->j.jwtAuthenticationConverter(converter)))
    .build();
  }
 }
