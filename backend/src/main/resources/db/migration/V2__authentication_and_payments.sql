@@ -17,7 +17,6 @@ CREATE TABLE payments (
  provider_reference VARCHAR(100),
  created_at TIMESTAMPTZ NOT NULL,
  updated_at TIMESTAMPTZ NOT NULL,
- CONSTRAINT uk_payments_order UNIQUE(order_id),
  CONSTRAINT uk_payments_idempotency UNIQUE(idempotency_key),
  CONSTRAINT fk_payments_order FOREIGN KEY(order_id) REFERENCES orders(id)
 );
