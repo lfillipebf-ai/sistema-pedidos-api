@@ -1,9 +1,9 @@
 package br.com.luisfillipe.pedidos.model;
 import jakarta.persistence.*;import java.math.BigDecimal;import java.time.OffsetDateTime;
-@Entity @Table(name="payments",uniqueConstraints={@UniqueConstraint(name="uk_payments_order",columnNames="order_id"),@UniqueConstraint(name="uk_payments_idempotency",columnNames="idempotency_key")})
+@Entity @Table(name="payments",uniqueConstraints=@UniqueConstraint(name="uk_payments_idempotency",columnNames="idempotency_key"))
 public class Payment {
  @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id;
- @OneToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="order_id",nullable=false) private OrderEntity order;
+ @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="order_id",nullable=false) private OrderEntity order;
  @Enumerated(EnumType.STRING) @Column(nullable=false,length=12) private PaymentStatus status=PaymentStatus.PENDING;
  @Enumerated(EnumType.STRING) @Column(nullable=false,length=8) private PaymentMethod method;
  @Column(nullable=false,precision=12,scale=2) private BigDecimal amount;
